@@ -1,0 +1,14 @@
+**/.vs
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/dist-*
+**/.angular
+**/.astro
+**/.previews
+**/.git
+apps/web
+tests
+package.json
+package-lock.json

@@ -16,19 +16,33 @@ using PortfolioAi.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var aiProvider = builder.Configuration["Ai:Provider"] ?? "OfflineDemo"; // "OfflineDemo" | "Ollama"
+var aiProvider = builder.Configuration["Ai:Provider"] ?? "OfflineDemo"; // "OfflineDemo" | "Ollama" | "OpenAI" | "Groq"
 var storageProvider = builder.Configuration["Storage:Provider"] ?? "InMemory"; // "InMemory" | "Postgres"
 var ollamaEndpoint = builder.Configuration["Ai:Ollama:Endpoint"] ?? "http://localhost:11434";
 var chatModel = builder.Configuration["Ai:Ollama:ChatModel"] ?? "llama3.2:3b";
 var embeddingModel = builder.Configuration["Ai:Ollama:EmbeddingModel"] ?? "nomic-embed-text";
 
+var openAiBaseUrl = builder.Configuration["Ai:OpenAi:BaseUrl"] ?? "https://api.groq.com/openai/v1";
+var openAiApiKey = builder.Configuration["Ai:OpenAi:ApiKey"]
+    ?? Environment.GetEnvironmentVariable("GROQ_API_KEY")
+    ?? Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+    ?? string.Empty;
+var openAiModel = builder.Configuration["Ai:OpenAi:Model"] ?? "llama-3.3-70b-versatile";
+
+var useOllamaEmbeddings = string.Equals(aiProvider, "Ollama", StringComparison.OrdinalIgnoreCase);
+
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+var allowedOriginsConfig = builder.Configuration["Cors:AllowedOrigins"] ?? "http://localhost:4200";
+var allowedOrigins = allowedOriginsConfig
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .ToArray();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularDev", policy =>
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
@@ -65,14 +79,24 @@ if (string.Equals(storageProvider, "Postgres", StringComparison.OrdinalIgnoreCas
     builder.Services.AddDbContext<PortfolioDbContext>(opts =>
         opts.UseNpgsql(connStr, npgsql => npgsql.UseVector()));
 
-    builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ =>
-        new OllamaApiClient(new HttpClient
-        {
-            BaseAddress = new Uri(ollamaEndpoint),
-            Timeout = TimeSpan.FromMinutes(3)
-        }, embeddingModel));
+    if (useOllamaEmbeddings)
+    {
+        builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(_ =>
+            new OllamaApiClient(new HttpClient
+            {
+                BaseAddress = new Uri(ollamaEndpoint),
+                Timeout = TimeSpan.FromMinutes(3)
+            }, embeddingModel));
 
-    builder.Services.AddScoped<IRagBlueprintStore, PgVectorRagStore>();
+        builder.Services.AddScoped<IRagBlueprintStore, PgVectorRagStore>();
+    }
+    else
+    {
+        // Cloud free-tier mode (e.g. Render + Neon + Groq): keeps Postgres for sessions/usage ledger
+        // and uses zero-cost InMemoryRagStore for the compact curated blueprint chunks.
+        builder.Services.AddSingleton<IRagBlueprintStore, InMemoryRagStore>();
+    }
+
     builder.Services.AddScoped<ILlmUsageLedger, PostgresLlmUsageLedger>();
     builder.Services.AddScoped<IPipelineSessionStore, PostgresPipelineSessionStore>();
 }
@@ -89,19 +113,35 @@ builder.Services.AddScoped<IChatClient>(sp =>
     var ledger = sp.GetRequiredService<ILlmUsageLedger>();
     var ctx = sp.GetRequiredService<LlmCallContext>();
 
-    IChatClient inner = string.Equals(aiProvider, "Ollama", StringComparison.OrdinalIgnoreCase)
-        ? new OllamaApiClient(new HttpClient
+    IChatClient inner;
+    string activeModel;
+
+    if (string.Equals(aiProvider, "Ollama", StringComparison.OrdinalIgnoreCase))
+    {
+        inner = new OllamaApiClient(new HttpClient
         {
             BaseAddress = new Uri(ollamaEndpoint),
             Timeout = TimeSpan.FromMinutes(5)
-        }, chatModel)
-        : new OfflineDemoChatClient();
+        }, chatModel);
+        activeModel = chatModel;
+    }
+    else if (string.Equals(aiProvider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(aiProvider, "Groq", StringComparison.OrdinalIgnoreCase))
+    {
+        inner = new OpenAiCompatibleChatClient(openAiBaseUrl, openAiApiKey, openAiModel);
+        activeModel = openAiModel;
+    }
+    else
+    {
+        inner = new OfflineDemoChatClient();
+        activeModel = "offline-deterministic-v1";
+    }
 
     return new MeteringChatClient(
         inner,
         ledger,
         ctx,
-        modelName: string.Equals(aiProvider, "Ollama", StringComparison.OrdinalIgnoreCase) ? chatModel : "offline-deterministic-v1",
+        modelName: activeModel,
         inputCostPerMillionTokens: 0m,
         outputCostPerMillionTokens: 0m);
 });

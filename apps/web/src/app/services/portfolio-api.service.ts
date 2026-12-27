@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 import {
   ApiStatus,
   ExperienceItem,
@@ -33,7 +34,7 @@ export interface GapAnswersPayload {
 @Injectable({ providedIn: 'root' })
 export class PortfolioApiService {
   private readonly http = inject(HttpClient);
-  readonly baseUrl = 'http://localhost:5080';
+  readonly baseUrl = environment.apiBaseUrl;
   private readonly api = `${this.baseUrl}/api/v1`;
 
   getStatus(): Promise<ApiStatus> {

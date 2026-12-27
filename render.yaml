@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: portfolio-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: Ai__Provider
+        value: Groq
+      - key: Ai__OpenAi__BaseUrl
+        value: https://api.groq.com/openai/v1
+      - key: Ai__OpenAi__Model
+        value: llama-3.3-70b-versatile
+      - key: GROQ_API_KEY
+        sync: false
+      - key: Storage__Provider
+        value: Postgres
+      - key: ConnectionStrings__Postgres
+        sync: false
+      - key: Cors__AllowedOrigins
+        sync: false
