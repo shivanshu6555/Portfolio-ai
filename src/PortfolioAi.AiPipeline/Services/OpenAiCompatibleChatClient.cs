@@ -59,12 +59,16 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
             options?.ResponseFormat is ChatResponseFormatJson &&
             !expectsJsonArray;
 
-        var response = await SendAsync(mappedMessages, useJsonObjectMode, cancellationToken);
+        var response = await SendAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: true, cancellationToken);
 
-        // Fallback cleanly if a provider rejects response_format for a specific model
+        // Fallback cleanly if a provider rejects response_format or reasoning_effort for a specific model
+        if (!response.IsSuccessStatusCode)
+        {
+            response = await SendAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: false, cancellationToken);
+        }
         if (!response.IsSuccessStatusCode && useJsonObjectMode)
         {
-            response = await SendAsync(mappedMessages, includeJsonMode: false, cancellationToken);
+            response = await SendAsync(mappedMessages, includeJsonMode: false, includeReasoningEffort: false, cancellationToken);
         }
 
         var rawBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -94,14 +98,22 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         };
     }
 
-    private Task<HttpResponseMessage> SendAsync(List<OpenAiMessage> messages, bool includeJsonMode, CancellationToken ct)
+    private Task<HttpResponseMessage> SendAsync(
+        List<OpenAiMessage> messages,
+        bool includeJsonMode,
+        bool includeReasoningEffort,
+        CancellationToken ct)
     {
+        // Reasoning models like openai/gpt-oss-20b spend tokens thinking before emitting JSON;
+        // "low" effort + generous max_tokens prevents mid-JSON truncation and cuts latency/token cost.
+        var isReasoningModel = _model.Contains("gpt-oss", StringComparison.OrdinalIgnoreCase);
         var payload = new OpenAiChatRequest
         {
             Model = _model,
             Messages = messages,
             Temperature = 0.2,
-            MaxTokens = 2500,
+            MaxTokens = isReasoningModel ? 8192 : 4096,
+            ReasoningEffort = includeReasoningEffort && isReasoningModel ? "low" : null,
             ResponseFormat = includeJsonMode ? new OpenAiResponseFormat { Type = "json_object" } : null
         };
 
@@ -129,6 +141,7 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         [JsonPropertyName("messages")] public required List<OpenAiMessage> Messages { get; set; }
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
         [JsonPropertyName("max_tokens")] public int? MaxTokens { get; set; }
+        [JsonPropertyName("reasoning_effort")] public string? ReasoningEffort { get; set; }
         [JsonPropertyName("response_format")] public OpenAiResponseFormat? ResponseFormat { get; set; }
     }
 
