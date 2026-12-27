@@ -59,16 +59,16 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
             options?.ResponseFormat is ChatResponseFormatJson &&
             !expectsJsonArray;
 
-        var response = await SendAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: true, cancellationToken);
+        var response = await SendWithRetryAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: true, cancellationToken);
 
-        // Fallback cleanly if a provider rejects response_format or reasoning_effort for a specific model
-        if (!response.IsSuccessStatusCode)
+        // Fallback cleanly if a provider rejects response_format or reasoning_effort for a specific model (400/422)
+        if (!response.IsSuccessStatusCode && (int)response.StatusCode is 400 or 422)
         {
-            response = await SendAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: false, cancellationToken);
+            response = await SendWithRetryAsync(mappedMessages, useJsonObjectMode, includeReasoningEffort: false, cancellationToken);
         }
-        if (!response.IsSuccessStatusCode && useJsonObjectMode)
+        if (!response.IsSuccessStatusCode && useJsonObjectMode && (int)response.StatusCode is 400 or 422)
         {
-            response = await SendAsync(mappedMessages, includeJsonMode: false, includeReasoningEffort: false, cancellationToken);
+            response = await SendWithRetryAsync(mappedMessages, includeJsonMode: false, includeReasoningEffort: false, cancellationToken);
         }
 
         var rawBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -98,21 +98,52 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         };
     }
 
+    private async Task<HttpResponseMessage> SendWithRetryAsync(
+        List<OpenAiMessage> messages,
+        bool includeJsonMode,
+        bool includeReasoningEffort,
+        CancellationToken ct)
+    {
+        const int maxRateLimitRetries = 2;
+        for (var attempt = 0; ; attempt++)
+        {
+            var response = await SendAsync(messages, includeJsonMode, includeReasoningEffort, ct);
+            if ((int)response.StatusCode != 429 || attempt >= maxRateLimitRetries)
+            {
+                return response;
+            }
+
+            var delay = ParseRetryDelay(response);
+            response.Dispose();
+            await Task.Delay(delay, ct);
+        }
+    }
+
+    private static TimeSpan ParseRetryDelay(HttpResponseMessage response)
+    {
+        if (response.Headers.RetryAfter?.Delta is { } delta && delta > TimeSpan.Zero)
+        {
+            return delta <= TimeSpan.FromSeconds(30) ? delta + TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(20);
+        }
+
+        return TimeSpan.FromSeconds(15);
+    }
+
     private Task<HttpResponseMessage> SendAsync(
         List<OpenAiMessage> messages,
         bool includeJsonMode,
         bool includeReasoningEffort,
         CancellationToken ct)
     {
-        // Reasoning models like openai/gpt-oss-20b spend tokens thinking before emitting JSON;
-        // "low" effort + generous max_tokens prevents mid-JSON truncation and cuts latency/token cost.
+        // Reasoning models like openai/gpt-oss-20b spend tokens thinking before emitting JSON.
+        // "low" effort + balanced max_tokens (3500) avoids truncation while staying inside Groq's 8,000 TPM free limit.
         var isReasoningModel = _model.Contains("gpt-oss", StringComparison.OrdinalIgnoreCase);
         var payload = new OpenAiChatRequest
         {
             Model = _model,
             Messages = messages,
             Temperature = 0.2,
-            MaxTokens = isReasoningModel ? 8192 : 4096,
+            MaxTokens = isReasoningModel ? 3500 : 2500,
             ReasoningEffort = includeReasoningEffort && isReasoningModel ? "low" : null,
             ResponseFormat = includeJsonMode ? new OpenAiResponseFormat { Type = "json_object" } : null
         };
