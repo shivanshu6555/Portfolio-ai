@@ -53,7 +53,7 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         // Groq/OpenAI json_object mode rejects top-level JSON arrays (used by RFC 6902 patch prompts)
         var expectsJsonArray = mappedMessages.Any(m =>
             m.Role == "system" &&
-            m.Content.Contains("JSON array", StringComparison.OrdinalIgnoreCase));
+            (m.Content?.Contains("JSON array", StringComparison.OrdinalIgnoreCase) ?? false));
 
         var useJsonObjectMode =
             options?.ResponseFormat is ChatResponseFormatJson &&
@@ -76,7 +76,10 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         var parsed = JsonSerializer.Deserialize<OpenAiChatResponse>(rawBody)
             ?? throw new InvalidOperationException("LLM API returned an empty or unreadable JSON body.");
 
-        var text = parsed.Choices?.FirstOrDefault()?.Message?.Content ?? string.Empty;
+        var firstChoice = parsed.Choices?.FirstOrDefault()?.Message;
+        var text = !string.IsNullOrWhiteSpace(firstChoice?.Content)
+            ? firstChoice!.Content
+            : firstChoice?.Reasoning ?? firstChoice?.ReasoningContent ?? string.Empty;
 
         return new ChatResponse(new ChatMessage(ChatRole.Assistant, text))
         {
@@ -98,6 +101,7 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
             Model = _model,
             Messages = messages,
             Temperature = 0.2,
+            MaxTokens = 2500,
             ResponseFormat = includeJsonMode ? new OpenAiResponseFormat { Type = "json_object" } : null
         };
 
@@ -124,6 +128,7 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
         [JsonPropertyName("model")] public required string Model { get; set; }
         [JsonPropertyName("messages")] public required List<OpenAiMessage> Messages { get; set; }
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
+        [JsonPropertyName("max_tokens")] public int? MaxTokens { get; set; }
         [JsonPropertyName("response_format")] public OpenAiResponseFormat? ResponseFormat { get; set; }
     }
 
@@ -135,7 +140,9 @@ public sealed class OpenAiCompatibleChatClient : IChatClient
     private sealed class OpenAiMessage
     {
         [JsonPropertyName("role")] public required string Role { get; set; }
-        [JsonPropertyName("content")] public required string Content { get; set; }
+        [JsonPropertyName("content")] public string? Content { get; set; }
+        [JsonPropertyName("reasoning")] public string? Reasoning { get; set; }
+        [JsonPropertyName("reasoning_content")] public string? ReasoningContent { get; set; }
     }
 
     private sealed class OpenAiChatResponse

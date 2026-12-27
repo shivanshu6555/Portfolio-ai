@@ -75,11 +75,26 @@ public sealed class PortfolioPipelineService(
             new ChatMessage(ChatRole.User, PromptTemplates.BuildExtractProfileUserPrompt(inputCheck.SanitizedText))
         ], jsonOptions, cancellationToken: ct);
 
-        var (profile, extractErr) = TryDeserializeCleanJson<ExtractedProfile>(extractResponse.Text);
+        var (profile, extractErr) = TryParseOrNormalizeProfile(extractResponse.Text);
         if (profile is null)
         {
-            logger.LogWarning("Profile extraction JSON parse failed ({Error}). Raw preview: {Preview}", extractErr, TruncateForLog(extractResponse.Text));
-            profile = new ExtractedProfile();
+            logger.LogWarning("Profile extraction JSON parse failed ({Error}). Running 1 auto-repair retry. Raw preview: {Preview}",
+                extractErr, TruncateForLog(extractResponse.Text));
+
+            callContext.Operation = "repair_extract_json";
+            var repairResponse = await chatClient.GetResponseAsync(
+            [
+                new ChatMessage(ChatRole.System, PromptTemplates.ExtractProfileSystemPrompt),
+                new ChatMessage(ChatRole.User, PromptTemplates.BuildExtractProfileUserPrompt(inputCheck.SanitizedText))
+            ], jsonOptions, cancellationToken: ct);
+
+            (profile, extractErr) = TryParseOrNormalizeProfile(repairResponse.Text);
+            if (profile is null)
+            {
+                logger.LogError("Profile extraction retry failed ({Error}). Raw preview: {Preview}",
+                    extractErr, TruncateForLog(repairResponse.Text));
+                profile = new ExtractedProfile();
+            }
         }
 
         // Deterministic Tier-1 & Tier-2 gap check (ZERO LLM tokens!)
@@ -589,10 +604,110 @@ public sealed class PortfolioPipelineService(
         return raw.Length <= 500 ? raw : raw[..500] + "...";
     }
 
+    private static (ExtractedProfile? Profile, string? Error) TryParseOrNormalizeProfile(string? raw)
+    {
+        var (direct, directErr) = TryDeserializeCleanJson<ExtractedProfile>(raw);
+        if (direct is not null &&
+            (!string.IsNullOrWhiteSpace(direct.FullName) ||
+             !string.IsNullOrWhiteSpace(direct.Headline) ||
+             direct.Skills.Count > 0 ||
+             direct.Experience.Count > 0))
+        {
+            return (direct, null);
+        }
+
+        var cleaned = ExtractJsonSlice(raw);
+        if (string.IsNullOrWhiteSpace(cleaned))
+        {
+            return (direct, directErr ?? "Empty profile JSON response.");
+        }
+
+        try
+        {
+            var root = JsonNode.Parse(cleaned) as JsonObject;
+            if (root is null) return (direct, directErr ?? "Top-level profile JSON must be an object.");
+
+            // Unwrap accidental envelope like { "profile": { ... } } or { "data": { ... } }
+            if (GetPropertyCaseInsensitive(root, "fullName") is null &&
+                (GetPropertyCaseInsensitive(root, "profile") as JsonObject
+                 ?? GetPropertyCaseInsensitive(root, "data") as JsonObject) is { } wrapped)
+            {
+                root = wrapped;
+            }
+
+            var skillsNode = GetPropertyCaseInsensitive(root, "skills");
+            var skills = skillsNode is JsonArray
+                ? ReadStringList(skillsNode)
+                : skillsNode is JsonValue sv && sv.TryGetValue<string>(out var csv)
+                    ? csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+                    : [];
+
+            var fullName = GetStr(root, "fullName") ?? GetStr(root, "name");
+            var headline = GetStr(root, "headline") ?? GetStr(root, "title") ?? GetStr(root, "role");
+            var summary = GetStr(root, "summary") ?? GetStr(root, "about") ?? GetStr(root, "bio");
+
+            var normalized = new ExtractedProfile
+            {
+                FullName = fullName,
+                FullNameConfidence = ParseConfidence(GetPropertyCaseInsensitive(root, "fullNameConfidence"), fullName),
+                Headline = headline,
+                HeadlineConfidence = ParseConfidence(GetPropertyCaseInsensitive(root, "headlineConfidence"), headline),
+                Summary = summary,
+                SummaryConfidence = ParseConfidence(GetPropertyCaseInsensitive(root, "summaryConfidence"), summary),
+                Email = GetStr(root, "email"),
+                Phone = GetStr(root, "phone"),
+                Location = GetStr(root, "location"),
+                LinkedInUrl = GetStr(root, "linkedInUrl") ?? GetStr(root, "linkedin"),
+                GitHubUrl = GetStr(root, "gitHubUrl") ?? GetStr(root, "github"),
+                WebsiteUrl = GetStr(root, "websiteUrl") ?? GetStr(root, "website"),
+                Skills = skills,
+                Experience = ReadListOrFallback<ExperienceItem>(GetPropertyCaseInsensitive(root, "experience"), []),
+                Projects = ReadListOrFallback<ProjectItem>(GetPropertyCaseInsensitive(root, "projects"), []),
+                Education = ReadListOrFallback<EducationItem>(GetPropertyCaseInsensitive(root, "education"), []),
+                Certifications = ReadStringList(GetPropertyCaseInsensitive(root, "certifications"))
+            };
+
+            return (normalized, null);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return (direct, directErr ?? ex.Message);
+        }
+    }
+
+    private static double ParseConfidence(JsonNode? node, string? presentValue)
+    {
+        if (node is JsonValue v)
+        {
+            if (v.TryGetValue<double>(out var d)) return d;
+            if (v.TryGetValue<string>(out var s))
+            {
+                if (double.TryParse(s, out var parsed)) return parsed;
+                return s.ToLowerInvariant() switch
+                {
+                    "high" => 0.9,
+                    "medium" => 0.75,
+                    "low" => 0.4,
+                    _ => !string.IsNullOrWhiteSpace(presentValue) ? 0.8 : 0.0
+                };
+            }
+        }
+        return !string.IsNullOrWhiteSpace(presentValue) ? 0.8 : 0.0;
+    }
+
     private static string ExtractJsonSlice(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         var cleaned = raw.Trim();
+
+        // Strip <think>...</think> reasoning blocks emitted by reasoning models (e.g. gpt-oss / Qwen / DeepSeek)
+        while (cleaned.Contains("<think>", StringComparison.OrdinalIgnoreCase))
+        {
+            var tStart = cleaned.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
+            var tEnd = cleaned.IndexOf("</think>", tStart, StringComparison.OrdinalIgnoreCase);
+            if (tEnd < 0) break;
+            cleaned = cleaned.Remove(tStart, (tEnd + "</think>".Length) - tStart).Trim();
+        }
 
         // Strip accidental ```json fences from smaller local models
         if (cleaned.StartsWith("```"))
