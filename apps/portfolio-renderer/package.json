@@ -1,0 +1,21 @@
+{
+  "name": "portfolio-renderer",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:spec": "node scripts/build-from-spec.mjs",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

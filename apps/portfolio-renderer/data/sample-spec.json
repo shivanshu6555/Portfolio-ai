@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1.0",
+  "themeId": "tech-loaded",
+  "accentToken": "cyan",
+  "sectionOrder": [
+    "hero",
+    "about",
+    "skills",
+    "projects",
+    "experience",
+    "certifications",
+    "education",
+    "contact"
+  ],
+  "hero": {
+    "displayName": "Riya Verma",
+    "headline": "Senior .NET & Angular Engineer building production AI systems",
+    "tagline": "6+ years shipping reliable APIs, Angular apps, and grounded LLM/RAG platforms with MCP tooling and guardrails.",
+    "primaryCtaLabel": "View Projects",
+    "primaryCtaTarget": "#projects",
+    "secondaryCtaLabel": "Get in Touch",
+    "secondaryCtaTarget": "#contact"
+  },
+  "about": {
+    "bio": "Full-stack engineer specializing in .NET, Angular, and Azure cloud architectures, with hands-on focus on forward-deployed AI engineering. I design low-token structured LLM pipelines, RAG retrieval backed by pgvector, Model Context Protocol tool servers, and enterprise input/output guardrails that keep AI systems accurate and auditable.",
+    "location": "Bengaluru, India (Remote-friendly)",
+    "availability": "Open to Senior Full-Stack & AI/FDE roles",
+    "highlights": [
+      "90% fewer LLM tokens via schema-driven JSON-to-Astro rendering",
+      "6 years designing resilient .NET microservices and Angular SPAs",
+      "Production RAG, MCP tool servers, and prompt-injection defense"
+    ]
+  },
+  "skillGroups": [
+    {
+      "category": "Backend & Cloud",
+      "items": [".NET 9/10", "ASP.NET Core", "C#", "EF Core", "PostgreSQL", "Azure", "Docker"]
+    },
+    {
+      "category": "Frontend",
+      "items": ["Angular", "TypeScript", "RxJS & Signals", "Tailwind CSS", "Astro"]
+    },
+    {
+      "category": "AI / FDE Engineering",
+      "items": ["Microsoft.Extensions.AI", "RAG (pgvector)", "MCP Servers", "AI Guardrails", "LLM Evals", "Ollama"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "PortfolioAi Platform",
+      "description": "Schema-driven AI portfolio builder using .NET, RAG blueprints, a standalone C# ThemeRegistry MCP server, and Astro static rendering.",
+      "techStack": [".NET", "MCP", "pgvector", "Astro", "Tailwind CSS"],
+      "url": "https://github.com/example/portfolio-ai",
+      "impact": "~90% token savings vs raw HTML codegen"
+    },
+    {
+      "name": "Resume Guardrails Pipeline",
+      "description": "Multi-stage untrusted-document sanitizer blocking prompt injections, redacting PII, stripping XSS, and verifying grounded employer claims.",
+      "techStack": ["C#", "xUnit", "OpenTelemetry", "JsonSchema"],
+      "url": "https://github.com/example/resume-guardrails",
+      "impact": "0 unverified claims published"
+    },
+    {
+      "name": "Enterprise Analytics Portal",
+      "description": "Real-time Angular dashboard backed by high-throughput ASP.NET Core Minimal APIs and PostgreSQL caching for operations teams.",
+      "techStack": ["Angular", "ASP.NET Core", "PostgreSQL", "Redis"],
+      "url": null,
+      "impact": "42% faster p95 dashboard load"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Northwind Systems",
+      "role": "Senior Full-Stack Engineer (.NET & Angular)",
+      "startDate": "2023",
+      "endDate": "Present",
+      "highlights": [
+        "Led migration of core billing APIs to ASP.NET Core with idempotent webhook handling and structured telemetry.",
+        "Architected reusable Angular standalone component library adopted across 4 internal web products.",
+        "Prototyped RAG-powered support assistant using pgvector and automated prompt-injection guardrails."
+      ]
+    },
+    {
+      "company": "Contoso Digital Labs",
+      "role": "Software Engineer",
+      "startDate": "2020",
+      "endDate": "2023",
+      "highlights": [
+        "Built multi-tenant REST APIs and SQL reporting workflows serving 200K+ monthly requests.",
+        "Delivered responsive Angular workflows with strict accessibility and automated integration testing."
+      ]
+    }
+  ],
+  "certifications": [
+    "Microsoft Certified: Azure Developer Associate (AZ-204)",
+    "Microsoft Certified: Azure AI Engineer Associate (AI-102)"
+  ],
+  "education": [
+    {
+      "institution": "National Institute of Technology",
+      "degree": "B.Tech in Computer Science & Engineering",
+      "graduationYear": "2020"
+    }
+  ],
+  "contact": {
+    "useContactForm": true,
+    "publicEmail": null,
+    "linkedInUrl": "https://linkedin.com/in/riya-verma-dev",
+    "gitHubUrl": "https://github.com/example",
+    "websiteUrl": null
+  },
+  "seo": {
+    "title": "Riya Verma — Senior .NET, Angular & AI Engineer",
+    "description": "6+ years shipping resilient .NET APIs, Angular applications, and grounded LLM/RAG/MCP systems."
+  }
+}

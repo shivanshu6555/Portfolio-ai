@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Switch to net10.0 when the .NET 10 SDK is installed -->
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

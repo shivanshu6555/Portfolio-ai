@@ -1,0 +1,417 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getNavSections,
+  normalizeSectionOrder,
+  safeHref,
+  type PortfolioSpec
+} from '../../types/portfolio-spec';
+
+interface Props {
+  spec: PortfolioSpec;
+  accentOverride?: string;
+}
+
+const { spec, accentOverride } = Astro.props;
+const order = normalizeSectionOrder(spec);
+const navItems = getNavSections(spec);
+const currentYear = new Date().getFullYear();
+const activeAccent = accentOverride || spec.accentToken || 'cyan';
+const totalSkills = spec.skillGroups.reduce((sum, g) => sum + g.items.length, 0);
+const slug = spec.hero.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+---
+
+<BaseLayout spec={spec} themeId="tech-loaded" accentToken={activeAccent}>
+  <div class="relative min-h-screen overflow-x-clip bg-[var(--pf-bg)] text-[var(--pf-text)] tech-grid-bg">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-[520px] tech-radial-glow" aria-hidden="true" />
+
+    <!-- Sticky terminal-inspired nav -->
+    <header class="sticky top-0 z-20 border-b border-[var(--pf-border)]/80 bg-[var(--pf-bg)]/80 backdrop-blur-md">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <a href="#top" class="font-mono text-sm font-semibold tracking-tight text-[var(--pf-text)]">
+          <span style="color: var(--pf-accent);">~/</span>{slug}
+        </a>
+        <nav aria-label="Primary" class="hidden items-center gap-6 font-mono text-xs text-[var(--pf-muted)] sm:flex">
+          {navItems.map((item, idx) => (
+            <a href={`#${item.id}`} class="transition-colors hover:text-[var(--pf-accent)]">
+              <span style="color: var(--pf-accent);">0{idx + 1}.</span> {item.label.toLowerCase()}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main id="top" class="relative mx-auto max-w-5xl px-6 pb-24">
+      {order.map((section) => {
+        if (section === 'hero') {
+          return (
+            <section class="py-16 sm:py-24">
+              <div class="grid items-start gap-10 lg:grid-cols-[1fr_320px]">
+                <div>
+                  {spec.about.availability && (
+                    <div
+                      class="mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-mono text-xs"
+                      style="border-color: var(--pf-border); background: var(--pf-accent-soft); color: var(--pf-accent);"
+                    >
+                      <span class="h-2 w-2 rounded-full" style="background: var(--pf-accent);" />
+                      <span>{spec.about.availability}</span>
+                    </div>
+                  )}
+                  <p class="font-mono text-sm text-[var(--pf-muted)]">Hi, I&apos;m {spec.hero.displayName}</p>
+                  <h1 class="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
+                    {spec.hero.headline}
+                  </h1>
+                  <p class="mt-5 max-w-2xl text-base leading-7 text-[var(--pf-muted)] sm:text-lg">
+                    {spec.hero.tagline}
+                  </p>
+                  <div class="mt-8 flex flex-wrap items-center gap-3">
+                    <a
+                      href={safeHref(spec.hero.primaryCtaTarget, '#projects')}
+                      class="inline-flex items-center gap-2 rounded-[var(--pf-radius)] px-5 py-2.5 font-mono text-xs font-semibold tracking-wide transition-opacity hover:opacity-90"
+                      style="background: var(--pf-accent); color: var(--pf-accent-contrast);"
+                    >
+                      <span>{spec.hero.primaryCtaLabel}</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                    {spec.hero.secondaryCtaLabel && (
+                      <a
+                        href={safeHref(spec.hero.secondaryCtaTarget, '#contact')}
+                        class="inline-flex items-center rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-5 py-2.5 font-mono text-xs font-medium text-[var(--pf-text)] transition-colors hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]"
+                      >
+                        {spec.hero.secondaryCtaLabel}
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <!-- Terminal profile card -->
+                <aside class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)]/95 shadow-2xl shadow-black/40">
+                  <div class="flex items-center gap-1.5 border-b border-[var(--pf-border)] px-4 py-2.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                    <span class="ml-2 font-mono text-[11px] text-[var(--pf-subtle)]">profile.spec.json</span>
+                  </div>
+                  <div class="space-y-3 p-4 font-mono text-xs">
+                    <div class="flex justify-between gap-4">
+                      <span class="text-[var(--pf-subtle)]">theme</span>
+                      <span style="color: var(--pf-accent);">&quot;tech-loaded&quot;</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                      <span class="text-[var(--pf-subtle)]">projects</span>
+                      <span class="text-white">{spec.projects.length}</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                      <span class="text-[var(--pf-subtle)]">roles</span>
+                      <span class="text-white">{spec.experience.length}</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                      <span class="text-[var(--pf-subtle)]">skills</span>
+                      <span class="text-white">{totalSkills}</span>
+                    </div>
+                    {spec.about.location && (
+                      <div class="flex justify-between gap-4 border-t border-[var(--pf-border)] pt-3">
+                        <span class="text-[var(--pf-subtle)]">base</span>
+                        <span class="text-right text-[var(--pf-muted)]">{spec.about.location}</span>
+                      </div>
+                    )}
+                    <div class="border-t border-[var(--pf-border)] pt-3 text-[11px] text-[var(--pf-subtle)]">
+                      <span style="color: var(--pf-accent);">$</span> status: static · 0 client JS
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'about') {
+          return (
+            <section id="about" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> About
+              </h2>
+              <p class="mt-4 max-w-3xl text-base leading-8 text-[var(--pf-muted)]">{spec.about.bio}</p>
+              {spec.about.highlights.length > 0 && (
+                <div class="mt-6 grid gap-3 sm:grid-cols-3">
+                  {spec.about.highlights.map((item) => (
+                    <div class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] p-4 text-sm leading-6 text-[var(--pf-text)]">
+                      <span class="mb-2 block font-mono text-xs" style="color: var(--pf-accent);">▸ highlight</span>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        }
+
+        if (section === 'skills' && spec.skillGroups.length > 0) {
+          return (
+            <section id="skills" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Tech Stack
+              </h2>
+              <div class="mt-6 grid gap-4 md:grid-cols-3">
+                {spec.skillGroups.map((group) => (
+                  <div class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] p-5">
+                    <h3 class="font-mono text-xs font-semibold uppercase tracking-wide" style="color: var(--pf-accent);">
+                      {group.category}
+                    </h3>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                      {group.items.map((skill) => (
+                        <span class="rounded-md border border-[var(--pf-border)] bg-[var(--pf-bg)] px-2.5 py-1 font-mono text-xs text-[var(--pf-text)]">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'projects' && spec.projects.length > 0) {
+          return (
+            <section id="projects" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Featured Projects
+              </h2>
+              <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {spec.projects.map((proj) => (
+                  <article class="flex h-full flex-col rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] p-5 transition-colors hover:border-[var(--pf-accent)]/60">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-base font-semibold text-white">{proj.name}</h3>
+                      {proj.url && (
+                        <a
+                          href={safeHref(proj.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${proj.name}`}
+                          class="font-mono text-xs text-[var(--pf-muted)] transition-colors hover:text-[var(--pf-accent)]"
+                        >
+                          repo ↗
+                        </a>
+                      )}
+                    </div>
+                    {proj.impact && (
+                      <p
+                        class="mt-3 inline-flex w-fit rounded-md px-2.5 py-1 font-mono text-[11px] font-medium"
+                        style="background: var(--pf-accent-soft); color: var(--pf-accent);"
+                      >
+                        {proj.impact}
+                      </p>
+                    )}
+                    {proj.description && (
+                      <p class="mt-3 flex-1 text-sm leading-6 text-[var(--pf-muted)]">{proj.description}</p>
+                    )}
+                    {proj.techStack.length > 0 && (
+                      <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--pf-border)] pt-4">
+                        {proj.techStack.map((tech) => (
+                          <span class="font-mono text-[11px] text-[var(--pf-subtle)]">#{tech.replace(/\s+/g, '')}</span>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'experience' && spec.experience.length > 0) {
+          return (
+            <section id="experience" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Experience
+              </h2>
+              <div class="mt-8 space-y-8 border-l border-[var(--pf-border)] pl-6">
+                {spec.experience.map((exp) => (
+                  <article class="relative">
+                    <span
+                      class="absolute -left-[29px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-[var(--pf-bg)]"
+                      style="background: var(--pf-accent);"
+                      aria-hidden="true"
+                    />
+                    <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
+                      <h3 class="text-base font-semibold text-white">
+                        {exp.role} <span class="font-mono text-xs font-normal" style="color: var(--pf-accent);">@{exp.company}</span>
+                      </h3>
+                      {(exp.startDate || exp.endDate) && (
+                        <span class="font-mono text-xs text-[var(--pf-subtle)]">
+                          {exp.startDate ?? ''} → {exp.endDate ?? 'Present'}
+                        </span>
+                      )}
+                    </div>
+                    {exp.highlights.length > 0 && (
+                      <ul class="mt-3 space-y-2 text-sm leading-6 text-[var(--pf-muted)]">
+                        {exp.highlights.map((bullet) => (
+                          <li class="flex items-start gap-2.5">
+                            <span class="mt-0.5 font-mono text-xs" style="color: var(--pf-accent);">&gt;</span>
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'certifications' && spec.certifications.length > 0) {
+          return (
+            <section id="certifications" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Certifications
+              </h2>
+              <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                {spec.certifications.map((cert) => (
+                  <div class="flex items-center gap-3 rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-4 py-3 text-sm text-[var(--pf-text)]">
+                    <span
+                      class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold"
+                      style="background: var(--pf-accent-soft); color: var(--pf-accent);"
+                    >
+                      ✓
+                    </span>
+                    <span>{cert}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'education' && spec.education.length > 0) {
+          return (
+            <section id="education" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Education
+              </h2>
+              <div class="mt-6 space-y-3">
+                {spec.education.map((edu) => (
+                  <div class="flex flex-col justify-between gap-1 rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-5 py-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p class="text-sm font-semibold text-white">{edu.degree ?? edu.institution}</p>
+                      <p class="text-xs text-[var(--pf-muted)]">{edu.institution}</p>
+                    </div>
+                    {edu.graduationYear && (
+                      <span class="font-mono text-xs" style="color: var(--pf-accent);">{edu.graduationYear}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'contact') {
+          return (
+            <section id="contact" class="scroll-mt-24 border-t border-[var(--pf-border)] py-14">
+              <h2 class="font-mono text-sm font-semibold tracking-wider text-white uppercase">
+                <span style="color: var(--pf-accent);">//</span> Connect
+              </h2>
+              <div class="mt-6 grid gap-8 md:grid-cols-[1fr_1fr]">
+                <div>
+                  <p class="text-base leading-7 text-[var(--pf-muted)]">
+                    Want to talk system architecture, .NET + Angular platforms, or AI/RAG/MCP engineering? Drop a line or connect directly.
+                  </p>
+                  <div class="mt-5 flex flex-wrap gap-3 font-mono text-xs">
+                    {spec.contact.publicEmail && (
+                      <a
+                        href={`mailto:${spec.contact.publicEmail}`}
+                        class="rounded-[var(--pf-radius)] px-4 py-2 font-semibold"
+                        style="background: var(--pf-accent); color: var(--pf-accent-contrast);"
+                      >
+                        {spec.contact.publicEmail}
+                      </a>
+                    )}
+                    {spec.contact.gitHubUrl && (
+                      <a
+                        href={safeHref(spec.contact.gitHubUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-4 py-2 text-[var(--pf-text)] hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]"
+                      >
+                        github ↗
+                      </a>
+                    )}
+                    {spec.contact.linkedInUrl && (
+                      <a
+                        href={safeHref(spec.contact.linkedInUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-4 py-2 text-[var(--pf-text)] hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]"
+                      >
+                        linkedin ↗
+                      </a>
+                    )}
+                    {spec.contact.websiteUrl && (
+                      <a
+                        href={safeHref(spec.contact.websiteUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] px-4 py-2 text-[var(--pf-text)] hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]"
+                      >
+                        website ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {spec.contact.useContactForm && (
+                  <form
+                    action="#"
+                    method="post"
+                    class="space-y-3 rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] p-5"
+                  >
+                    <p class="font-mono text-[11px] text-[var(--pf-subtle)]">$ contact --send (wire endpoint on deploy)</p>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      placeholder="name"
+                      class="w-full rounded border border-[var(--pf-border)] bg-[var(--pf-bg)] px-3 py-2 font-mono text-xs text-white placeholder:text-[var(--pf-subtle)] outline-none focus:border-[var(--pf-accent)]"
+                    />
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      placeholder="email@domain.com"
+                      class="w-full rounded border border-[var(--pf-border)] bg-[var(--pf-bg)] px-3 py-2 font-mono text-xs text-white placeholder:text-[var(--pf-subtle)] outline-none focus:border-[var(--pf-accent)]"
+                    />
+                    <textarea
+                      name="message"
+                      rows="3"
+                      required
+                      placeholder="message..."
+                      class="w-full rounded border border-[var(--pf-border)] bg-[var(--pf-bg)] px-3 py-2 font-mono text-xs text-white placeholder:text-[var(--pf-subtle)] outline-none focus:border-[var(--pf-accent)]"
+                    />
+                    <button
+                      type="submit"
+                      class="rounded-[var(--pf-radius)] px-4 py-2 font-mono text-xs font-semibold transition-opacity hover:opacity-90"
+                      style="background: var(--pf-accent); color: var(--pf-accent-contrast);"
+                    >
+                      send_message()
+                    </button>
+                  </form>
+                )}
+              </div>
+            </section>
+          );
+        }
+
+        return null;
+      })}
+    </main>
+
+    <footer class="border-t border-[var(--pf-border)] py-8">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-6 font-mono text-xs text-[var(--pf-subtle)]">
+        <span>© {currentYear} {spec.hero.displayName}</span>
+        <span>built with PortfolioAi · tech-loaded · static HTML</span>
+      </div>
+    </footer>
+  </div>
+</BaseLayout>

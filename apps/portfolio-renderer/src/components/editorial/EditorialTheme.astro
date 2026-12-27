@@ -1,0 +1,253 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getNavSections,
+  normalizeSectionOrder,
+  safeHref,
+  type PortfolioSpec
+} from '../../types/portfolio-spec';
+
+interface Props {
+  spec: PortfolioSpec;
+  accentOverride?: string;
+}
+
+const { spec, accentOverride } = Astro.props;
+const order = normalizeSectionOrder(spec);
+const navItems = getNavSections(spec);
+const currentYear = new Date().getFullYear();
+const activeAccent = accentOverride || spec.accentToken || 'terracotta';
+---
+
+<BaseLayout spec={spec} themeId="editorial" accentToken={activeAccent}>
+  <div class="min-h-screen bg-[var(--pf-bg)] font-editorial text-[var(--pf-text)]">
+    <!-- Magazine masthead -->
+    <header class="border-b-2 border-[var(--pf-text)]/85 bg-[var(--pf-bg)]">
+      <div class="mx-auto max-w-4xl px-6 py-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <a href="#top" class="font-serif text-xl font-bold tracking-tight text-[var(--pf-text)]">
+            {spec.hero.displayName}
+          </a>
+          <nav aria-label="Primary" class="flex flex-wrap items-center gap-5 text-xs font-semibold tracking-widest text-[var(--pf-muted)] uppercase">
+            {navItems.map((item) => (
+              <a href={`#${item.id}`} class="transition-colors hover:text-[var(--pf-accent)]">
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="mx-auto max-w-4xl px-6 pb-24">
+      {order.map((section) => {
+        if (section === 'hero') {
+          return (
+            <section class="border-b border-[var(--pf-border)] py-18 sm:py-24">
+              <p class="text-xs font-semibold tracking-[0.2em] uppercase" style="color: var(--pf-accent);">
+                {spec.about.availability ?? 'Curriculum & Selected Case Studies'}
+              </p>
+              <h1 class="mt-4 max-w-3xl font-serif text-4xl font-semibold leading-[1.12] tracking-tight text-[var(--pf-text)] sm:text-6xl">
+                {spec.hero.headline}
+              </h1>
+              <p class="mt-6 max-w-2xl text-xl leading-relaxed text-[var(--pf-muted)]">
+                {spec.hero.tagline}
+              </p>
+              <div class="mt-8 flex flex-wrap gap-4">
+                <a
+                  href={safeHref(spec.hero.primaryCtaTarget, '#projects')}
+                  class="rounded-[var(--pf-radius)] px-6 py-2.5 text-xs font-semibold tracking-widest uppercase transition-opacity hover:opacity-90"
+                  style="background: var(--pf-accent); color: var(--pf-accent-contrast);"
+                >
+                  {spec.hero.primaryCtaLabel}
+                </a>
+                {spec.hero.secondaryCtaLabel && (
+                  <a
+                    href={safeHref(spec.hero.secondaryCtaTarget, '#contact')}
+                    class="border-b-2 border-[var(--pf-text)] px-1 py-2 text-xs font-semibold tracking-widest text-[var(--pf-text)] uppercase hover:border-[var(--pf-accent)] hover:text-[var(--pf-accent)]"
+                  >
+                    {spec.hero.secondaryCtaLabel}
+                  </a>
+                )}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'about') {
+          return (
+            <section id="about" class="scroll-mt-12 border-b border-[var(--pf-border)] py-16">
+              <div class="grid gap-10 md:grid-cols-[200px_1fr]">
+                <div>
+                  <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Profile</h2>
+                  {spec.about.location && (
+                    <p class="mt-2 text-xs tracking-wide text-[var(--pf-subtle)] uppercase">{spec.about.location}</p>
+                  )}
+                </div>
+                <div>
+                  <p class="text-lg leading-8 text-[var(--pf-text)]/90">{spec.about.bio}</p>
+                  {spec.about.highlights.length > 0 && (
+                    <div class="mt-7 grid gap-4 border-t border-[var(--pf-border)] pt-6 sm:grid-cols-3">
+                      {spec.about.highlights.map((h) => (
+                        <p class="border-l-2 pl-3 text-sm leading-6 text-[var(--pf-muted)]" style="border-color: var(--pf-accent);">
+                          {h}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'experience' && spec.experience.length > 0) {
+          return (
+            <section id="experience" class="scroll-mt-12 border-b border-[var(--pf-border)] py-16">
+              <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Career Chronicle</h2>
+              <div class="mt-8 divide-y divide-[var(--pf-border)]">
+                {spec.experience.map((exp) => (
+                  <article class="grid gap-4 py-7 first:pt-0 md:grid-cols-[180px_1fr]">
+                    <div class="text-xs font-semibold tracking-widest text-[var(--pf-subtle)] uppercase">
+                      {exp.startDate ?? ''} — {exp.endDate ?? 'Present'}
+                    </div>
+                    <div>
+                      <h3 class="font-serif text-xl font-semibold text-[var(--pf-text)]">{exp.role}</h3>
+                      <p class="text-sm font-semibold" style="color: var(--pf-accent);">{exp.company}</p>
+                      {exp.highlights.length > 0 && (
+                        <ul class="mt-3 space-y-2 text-base leading-7 text-[var(--pf-muted)]">
+                          {exp.highlights.map((b) => (
+                            <li>— {b}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'projects' && spec.projects.length > 0) {
+          return (
+            <section id="projects" class="scroll-mt-12 border-b border-[var(--pf-border)] py-16">
+              <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Selected Case Studies</h2>
+              <div class="mt-8 grid gap-6 md:grid-cols-2">
+                {spec.projects.map((proj, idx) => (
+                  <article class="rounded-[var(--pf-radius)] border border-[var(--pf-border)] bg-[var(--pf-surface)] p-6">
+                    <span class="font-serif text-xs font-bold tracking-widest uppercase" style="color: var(--pf-accent);">
+                      Case 0{idx + 1}
+                    </span>
+                    <h3 class="mt-2 font-serif text-xl font-semibold text-[var(--pf-text)]">
+                      {proj.url ? (
+                        <a href={safeHref(proj.url)} target="_blank" rel="noopener noreferrer" class="underline-offset-4 hover:underline">
+                          {proj.name} ↗
+                        </a>
+                      ) : (
+                        proj.name
+                      )}
+                    </h3>
+                    {proj.description && (
+                      <p class="mt-3 text-base leading-7 text-[var(--pf-muted)]">{proj.description}</p>
+                    )}
+                    {proj.impact && (
+                      <p class="mt-4 border-l-2 pl-3 text-sm font-semibold text-[var(--pf-text)]" style="border-color: var(--pf-accent);">
+                        Outcome: {proj.impact}
+                      </p>
+                    )}
+                    {proj.techStack.length > 0 && (
+                      <p class="mt-4 text-xs tracking-wide text-[var(--pf-subtle)] uppercase">
+                        {proj.techStack.join(' · ')}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'skills' && spec.skillGroups.length > 0) {
+          return (
+            <section id="skills" class="scroll-mt-12 border-b border-[var(--pf-border)] py-16">
+              <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Disciplines &amp; Craft</h2>
+              <div class="mt-6 grid gap-6 sm:grid-cols-3">
+                {spec.skillGroups.map((g) => (
+                  <div>
+                    <h3 class="text-xs font-semibold tracking-widest uppercase" style="color: var(--pf-accent);">{g.category}</h3>
+                    <p class="mt-2 text-base leading-7 text-[var(--pf-muted)]">{g.items.join(', ')}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'certifications' && spec.certifications.length > 0) {
+          return (
+            <section id="certifications" class="scroll-mt-12 border-b border-[var(--pf-border)] py-14">
+              <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Credentials</h2>
+              <ul class="mt-4 space-y-2 text-base text-[var(--pf-muted)]">
+                {spec.certifications.map((c) => <li>• {c}</li>)}
+              </ul>
+            </section>
+          );
+        }
+
+        if (section === 'education' && spec.education.length > 0) {
+          return (
+            <section id="education" class="scroll-mt-12 border-b border-[var(--pf-border)] py-14">
+              <h2 class="font-serif text-2xl font-semibold text-[var(--pf-text)]">Education</h2>
+              <div class="mt-4 space-y-3">
+                {spec.education.map((edu) => (
+                  <p class="text-base text-[var(--pf-muted)]">
+                    <strong class="font-serif text-[var(--pf-text)]">{edu.degree ?? edu.institution}</strong> — {edu.institution}
+                    {edu.graduationYear ? ` (${edu.graduationYear})` : ''}
+                  </p>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        if (section === 'contact') {
+          return (
+            <section id="contact" class="scroll-mt-12 py-16">
+              <h2 class="font-serif text-3xl font-semibold text-[var(--pf-text)]">Correspondence</h2>
+              <p class="mt-3 max-w-xl text-base leading-7 text-[var(--pf-muted)]">
+                For leadership roles, advisory work, or architectural collaboration, reach out via the channels below.
+              </p>
+              <div class="mt-6 flex flex-wrap gap-5 text-xs font-semibold tracking-widest uppercase">
+                {spec.contact.publicEmail && (
+                  <a href={`mailto:${spec.contact.publicEmail}`} class="border-b-2 pb-1" style="border-color: var(--pf-accent); color: var(--pf-accent);">
+                    {spec.contact.publicEmail}
+                  </a>
+                )}
+                {spec.contact.linkedInUrl && (
+                  <a href={safeHref(spec.contact.linkedInUrl)} target="_blank" rel="noopener noreferrer" class="border-b border-[var(--pf-text)] pb-1 hover:text-[var(--pf-accent)]">
+                    LinkedIn ↗
+                  </a>
+                )}
+                {spec.contact.gitHubUrl && (
+                  <a href={safeHref(spec.contact.gitHubUrl)} target="_blank" rel="noopener noreferrer" class="border-b border-[var(--pf-text)] pb-1 hover:text-[var(--pf-accent)]">
+                    GitHub ↗
+                  </a>
+                )}
+              </div>
+            </section>
+          );
+        }
+
+        return null;
+      })}
+    </main>
+
+    <footer class="border-t-2 border-[var(--pf-text)]/80 py-8">
+      <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-6 text-xs tracking-wide text-[var(--pf-subtle)] uppercase">
+        <span>© {currentYear} {spec.hero.displayName}</span>
+        <span>PortfolioAi · Editorial Pro Theme · 0 JS</span>
+      </div>
+    </footer>
+  </div>
+</BaseLayout>

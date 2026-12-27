@@ -1,0 +1,27 @@
+---
+import ColorfulTheme from '../components/colorful/ColorfulTheme.astro';
+import EditorialTheme from '../components/editorial/EditorialTheme.astro';
+import MidnightGlassTheme from '../components/midnight-glass/MidnightGlassTheme.astro';
+import MinimalTheme from '../components/minimal/MinimalTheme.astro';
+import ObsidianNeonTheme from '../components/obsidian-neon/ObsidianNeonTheme.astro';
+import TechLoadedTheme from '../components/tech-loaded/TechLoadedTheme.astro';
+import { loadActivePortfolioSpec } from '../lib/load-spec';
+import { resolveSupportedTheme } from '../types/portfolio-spec';
+
+const spec = loadActivePortfolioSpec();
+const theme = resolveSupportedTheme(spec.themeId);
+---
+
+{theme === 'minimal' ? (
+  <MinimalTheme spec={spec} />
+) : theme === 'colorful' ? (
+  <ColorfulTheme spec={spec} />
+) : theme === 'editorial' ? (
+  <EditorialTheme spec={spec} />
+) : theme === 'midnight-glass' ? (
+  <MidnightGlassTheme spec={spec} />
+) : theme === 'obsidian-neon' ? (
+  <ObsidianNeonTheme spec={spec} />
+) : (
+  <TechLoadedTheme spec={spec} />
+)}

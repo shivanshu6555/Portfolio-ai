@@ -1,0 +1,9 @@
+---
+import MinimalTheme from '../../components/minimal/MinimalTheme.astro';
+import { loadActivePortfolioSpec } from '../../lib/load-spec';
+
+// Demonstrates zero-token theme switching using the exact same PortfolioSpec JSON.
+const spec = loadActivePortfolioSpec();
+---
+
+<MinimalTheme spec={spec} accentOverride="emerald" />

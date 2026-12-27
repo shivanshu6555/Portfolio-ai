@@ -1,0 +1,694 @@
+<div class="min-h-screen text-slate-100">
+  <!-- Top studio navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 font-mono text-sm font-bold text-sky-400 ring-1 ring-sky-400/30">
+          PA
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-white">PortfolioAi Studio</h1>
+          <p class="font-mono text-[11px] text-slate-400">.NET · Angular · RAG · MCP · Guardrails · Astro</p>
+        </div>
+      </div>
+
+      <!-- Step indicator -->
+      <nav class="flex items-center gap-2 text-xs">
+        <button
+          type="button"
+          (click)="step.set('upload')"
+          class="rounded-full px-3 py-1 font-medium transition-colors"
+          [ngClass]="step() === 'upload' ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40' : 'text-slate-400 hover:text-slate-200'"
+        >
+          1. Upload &amp; Theme
+        </button>
+        <span class="text-slate-700">→</span>
+        <button
+          type="button"
+          [disabled]="!session()"
+          (click)="session() && step.set('gaps')"
+          class="rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-40"
+          [ngClass]="step() === 'gaps' ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40' : 'text-slate-400 hover:text-slate-200'"
+        >
+          2. Guardrails &amp; Gaps
+        </button>
+        <span class="text-slate-700">→</span>
+        <button
+          type="button"
+          [disabled]="!generation()"
+          (click)="generation() && step.set('studio')"
+          class="rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-40"
+          [ngClass]="step() === 'studio' ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40' : 'text-slate-400 hover:text-slate-200'"
+        >
+          3. Live Studio
+        </button>
+      </nav>
+
+      <!-- Live status & billing tier simulator -->
+      <div class="flex items-center gap-2.5 text-xs">
+        @if (apiStatus(); as st) {
+          <span class="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            {{ st.aiProvider }} · {{ st.storageProvider }}
+          </span>
+        }
+        <button
+          type="button"
+          (click)="togglePlanMode()"
+          class="rounded-full border px-3 py-1 font-mono text-[11px] font-medium transition-colors"
+          [ngClass]="isProMode() ? 'border-amber-400/50 bg-amber-500/15 text-amber-300' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'"
+          title="Toggle between Free and Pro demo user to test entitlement gating"
+        >
+          {{ isProMode() ? '★ PRO DEMO' : 'FREE PLAN' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-5 py-7">
+    <!-- Connection Error Banner -->
+    @if (apiError()) {
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        <span>{{ apiError() }}</span>
+        <button
+          type="button"
+          (click)="loadInitialData()"
+          class="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-medium text-rose-100 hover:bg-rose-500/30"
+        >
+          Retry Connection
+        </button>
+      </div>
+    }
+
+    <!-- Error / Info Toasts -->
+    @if (errorMessage()) {
+      <div class="mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        {{ errorMessage() }}
+      </div>
+    }
+    @if (infoMessage()) {
+      <div class="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        {{ infoMessage() }}
+      </div>
+    }
+
+    <!-- Busy Overlay Bar -->
+    @if (busy()) {
+      <div class="mb-5 flex items-center gap-3 rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
+        <span class="h-4 w-4 animate-spin rounded-full border-2 border-sky-400 border-t-transparent"></span>
+        <span>{{ busyLabel() }}</span>
+      </div>
+    }
+
+    <!-- ==================== STEP 1: UPLOAD & THEME ==================== -->
+    @if (step() === 'upload') {
+      <div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">1. Share your resume</h2>
+              <p class="mt-1 text-sm text-slate-400">
+                Upload PDF/DOCX/TXT/MD or paste text. Input guardrails inspect for prompt injections and redact sensitive PII automatically.
+              </p>
+            </div>
+          </div>
+
+          <!-- Sample scenario buttons -->
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              (click)="loadSample('full')"
+              class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400/60"
+            >
+              Load Full .NET + AI Resume
+            </button>
+            <button
+              type="button"
+              (click)="loadSample('sparse')"
+              class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 hover:border-amber-400"
+            >
+              Test Sparse Resume (Gap Check)
+            </button>
+            <button
+              type="button"
+              (click)="loadSample('non_resume')"
+              class="rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-medium text-orange-200 hover:border-orange-400"
+            >
+              Test Non-Resume (Invoice)
+            </button>
+            <button
+              type="button"
+              (click)="loadSample('injection')"
+              class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:border-rose-400"
+            >
+              Test Prompt-Injection Attack
+            </button>
+          </div>
+
+          @if (documentWarning(); as warn) {
+            <div class="mt-4 rounded-xl border border-amber-400/50 bg-amber-500/10 p-4 text-sm text-amber-100">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-semibold text-amber-200">⚠ {{ warn.title }}</p>
+                @if (warn.docType) {
+                  <span class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] uppercase text-amber-200">
+                    detected: {{ warn.docType }}
+                  </span>
+                }
+              </div>
+              <p class="mt-1.5 text-xs leading-5 text-amber-100/90">{{ warn.suggestion }}</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  (click)="clearSelectedFile()"
+                  class="rounded-lg border border-amber-400/40 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/30"
+                >
+                  Clear &amp; Upload Correct Resume
+                </button>
+                <button
+                  type="button"
+                  (click)="focusTextBox()"
+                  class="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400"
+                >
+                  Add Resume Data in Text Box ↓
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- File drop / picker -->
+          <label class="mt-5 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950/60 px-4 py-3.5 transition-colors hover:border-sky-400/60">
+            <div class="text-sm">
+              @if (selectedFile) {
+                <span class="font-medium text-sky-300">Selected: {{ selectedFile.name }}</span>
+                <span class="ml-2 text-xs text-slate-400">({{ (selectedFile.size / 1024).toFixed(1) }} KB)</span>
+              } @else {
+                <span class="font-medium text-slate-200">Upload resume file</span>
+                <span class="ml-2 text-xs text-slate-400">.pdf, .docx, .txt, .md (max 5 MB)</span>
+              }
+            </div>
+            <span class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200">Browse</span>
+            <input type="file" accept=".pdf,.docx,.txt,.md" class="hidden" (change)="onFileSelected($event)" />
+          </label>
+
+          <textarea
+            id="resume-text-input"
+            [(ngModel)]="resumeText"
+            rows="9"
+            placeholder="Or paste your resume text here..."
+            class="mt-4 w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 font-mono text-xs leading-6 text-slate-200 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+          ></textarea>
+
+          <div class="mt-4 flex flex-wrap gap-6 text-xs text-slate-300">
+            <label class="flex cursor-pointer items-center gap-2">
+              <input type="checkbox" [(ngModel)]="useContactForm" class="accent-sky-500" />
+              Enable built-in contact form
+            </label>
+            <label class="flex cursor-pointer items-center gap-2">
+              <input type="checkbox" [(ngModel)]="exposeEmailPublicly" class="accent-sky-500" />
+              Expose email publicly on generated site
+            </label>
+          </div>
+        </section>
+
+        <section class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+          <h2 class="text-lg font-semibold text-white">2. Choose your theme</h2>
+          <p class="mt-1 text-sm text-slate-400">
+            Themes are pre-built Astro + Tailwind layouts — switching themes later costs <strong class="text-emerald-300">0 LLM tokens</strong>.
+          </p>
+
+          <div class="mt-4 space-y-3">
+            @for (theme of themes(); track theme.id) {
+              <button
+                type="button"
+                (click)="selectThemeCard(theme)"
+                class="w-full rounded-xl border p-4 text-left transition-all"
+                [ngClass]="
+                  selectedThemeId === theme.id
+                    ? 'border-sky-400 bg-sky-500/10 ring-1 ring-sky-400/40'
+                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
+                "
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="h-3.5 w-3.5 rounded-full border border-slate-600"
+                      [style.background]="theme.defaultDesignTokens['accent']"
+                    ></span>
+                    <span class="font-semibold text-white">{{ theme.name }}</span>
+                  </div>
+                  <span
+                    class="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                    [ngClass]="
+                      theme.requiredTier === 'pro'
+                        ? 'bg-amber-500/20 text-amber-300'
+                        : 'bg-emerald-500/15 text-emerald-300'
+                    "
+                  >
+                    {{ theme.requiredTier }}
+                  </span>
+                </div>
+                <p class="mt-1.5 text-xs leading-5 text-slate-400">{{ theme.description }}</p>
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            [disabled]="busy() || !!apiError()"
+            (click)="ingestResume()"
+            class="mt-6 w-full rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Analyze Resume &amp; Check Mandatory Info →
+          </button>
+        </section>
+      </div>
+    }
+
+    <!-- ==================== STEP 2: GUARDRAILS & GAPS ==================== -->
+    @if (step() === 'gaps' && session(); as s) {
+      <div class="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+        <!-- Guardrail Audit Panel -->
+        <aside class="space-y-4">
+          <div class="rounded-2xl border p-5"
+               [ngClass]="s.inputGuardrail?.allowed ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/50 bg-rose-500/10'">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white">Input Guardrail Report</h2>
+              <span
+                class="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase"
+                [ngClass]="s.inputGuardrail?.allowed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+              >
+                {{ s.inputGuardrail?.allowed ? 'PASSED' : 'BLOCKED' }}
+              </span>
+            </div>
+            <dl class="mt-4 space-y-2 font-mono text-xs">
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Injection Risk</dt>
+                <dd [ngClass]="(s.inputGuardrail?.promptInjectionRiskScore ?? 0) >= 0.8 ? 'text-rose-300' : 'text-emerald-300'">
+                  {{ ((s.inputGuardrail?.promptInjectionRiskScore ?? 0) * 100).toFixed(0) }}%
+                </dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Sensitive PII Masked</dt>
+                <dd class="text-white">{{ s.inputGuardrail?.maskedPiiCount ?? 0 }}</dd>
+              </div>
+            </dl>
+            @if ((s.inputGuardrail?.flags?.length ?? 0) > 0) {
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                @for (flag of s.inputGuardrail?.flags; track flag) {
+                  <span class="rounded border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] text-rose-200">
+                    {{ flag }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+            <h3 class="text-sm font-semibold text-white">Checklist Status (0 LLM Tokens)</h3>
+            <p class="mt-1 text-xs text-slate-400">
+              Deterministic rules verify required portfolio data before spending tokens on site generation.
+            </p>
+            @if (s.checklist.isReadyToBuild) {
+              <p class="mt-4 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">
+                All mandatory Tier-1 fields are present. Ready to generate!
+              </p>
+            } @else if (s.status !== 'blocked') {
+              <ul class="mt-3 space-y-2 text-xs">
+                @for (m of s.checklist.missingMandatoryFields; track m.field) {
+                  <li class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
+                    <strong>{{ m.label }}:</strong> {{ m.question }}
+                  </li>
+                }
+              </ul>
+            }
+            <button
+              type="button"
+              (click)="startOver()"
+              class="mt-4 w-full rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-500"
+            >
+              ← Upload Different Resume
+            </button>
+          </div>
+        </aside>
+
+        <!-- Human-in-the-Loop Pre-Filled Form -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+          <h2 class="text-lg font-semibold text-white">Confirm Profile &amp; Fill Any Gaps</h2>
+          <p class="mt-1 text-sm text-slate-400">
+            Highlighted amber fields are missing or low-confidence and must be completed before building.
+          </p>
+
+          @if (s.status === 'blocked') {
+            <div class="mt-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-5 text-sm text-rose-200">
+              Generation is disabled for this session because the uploaded resume triggered the prompt-injection firewall. Go back and upload a clean resume.
+            </div>
+          } @else {
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+              <label class="block text-xs">
+                <span class="font-medium" [ngClass]="hasMissingField('fullName') ? 'text-amber-300' : 'text-slate-300'">
+                  Full Name *
+                </span>
+                <input
+                  [(ngModel)]="gapFullName"
+                  type="text"
+                  class="mt-1.5 w-full rounded-lg border bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  [ngClass]="hasMissingField('fullName') ? 'border-amber-400' : 'border-slate-700'"
+                />
+              </label>
+              <label class="block text-xs">
+                <span class="font-medium" [ngClass]="hasMissingField('headline') ? 'text-amber-300' : 'text-slate-300'">
+                  Headline / Target Role *
+                </span>
+                <input
+                  [(ngModel)]="gapHeadline"
+                  type="text"
+                  placeholder="e.g., Senior .NET & AI Engineer"
+                  class="mt-1.5 w-full rounded-lg border bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  [ngClass]="hasMissingField('headline') ? 'border-amber-400' : 'border-slate-700'"
+                />
+              </label>
+              <label class="block text-xs sm:col-span-2">
+                <span class="font-medium" [ngClass]="hasMissingField('summary') ? 'text-amber-300' : 'text-slate-300'">
+                  Short Bio / Summary (min 50 chars) *
+                </span>
+                <textarea
+                  [(ngModel)]="gapSummary"
+                  rows="3"
+                  placeholder="Share 2–3 sentences about what you build and the impact you drive."
+                  class="mt-1.5 w-full rounded-lg border bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  [ngClass]="hasMissingField('summary') ? 'border-amber-400' : 'border-slate-700'"
+                ></textarea>
+              </label>
+              <label class="block text-xs sm:col-span-2">
+                <span class="font-medium" [ngClass]="hasMissingField('skills') ? 'text-amber-300' : 'text-slate-300'">
+                  Core Skills (comma-separated, min 4) *
+                </span>
+                <input
+                  [(ngModel)]="gapSkillsCsv"
+                  type="text"
+                  placeholder=".NET, C#, Angular, Azure, PostgreSQL"
+                  class="mt-1.5 w-full rounded-lg border bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  [ngClass]="hasMissingField('skills') ? 'border-amber-400' : 'border-slate-700'"
+                />
+              </label>
+              <label class="block text-xs">
+                <span class="font-medium" [ngClass]="hasMissingField('contact') ? 'text-amber-300' : 'text-slate-300'">
+                  Email (or use Contact Form)
+                </span>
+                <input
+                  [(ngModel)]="gapEmail"
+                  type="email"
+                  class="mt-1.5 w-full rounded-lg border bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                  [ngClass]="hasMissingField('contact') ? 'border-amber-400' : 'border-slate-700'"
+                />
+              </label>
+              <label class="block text-xs">
+                <span class="font-medium text-slate-300">Location / Availability</span>
+                <input
+                  [(ngModel)]="gapLocation"
+                  type="text"
+                  placeholder="Bengaluru / Remote"
+                  class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                />
+              </label>
+              <label class="block text-xs">
+                <span class="font-medium text-slate-300">GitHub URL (Recommended)</span>
+                <input
+                  [(ngModel)]="gapGitHub"
+                  type="url"
+                  placeholder="https://github.com/username"
+                  class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                />
+              </label>
+              <label class="block text-xs">
+                <span class="font-medium text-slate-300">LinkedIn URL</span>
+                <input
+                  [(ngModel)]="gapLinkedIn"
+                  type="url"
+                  placeholder="https://linkedin.com/in/username"
+                  class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
+                />
+              </label>
+
+              @if (hasMissingField('proofOfWork')) {
+                <div class="rounded-xl border border-amber-400/50 bg-amber-500/10 p-4 sm:col-span-2">
+                  <p class="mb-3 text-xs font-semibold text-amber-200">
+                    Add at least 1 Experience or Role (Proof of Work) *
+                  </p>
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <input
+                      [(ngModel)]="gapCompany"
+                      type="text"
+                      placeholder="Company name (e.g., Northwind Systems)"
+                      class="rounded-lg border border-amber-400/60 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                    />
+                    <input
+                      [(ngModel)]="gapRole"
+                      type="text"
+                      placeholder="Role (e.g., Senior Software Engineer)"
+                      class="rounded-lg border border-amber-400/60 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="mt-4 flex items-center justify-between gap-4 border-t border-slate-800 pt-5">
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input type="checkbox" [(ngModel)]="gapUseContactForm" class="accent-sky-500" />
+                Enable built-in contact form
+              </label>
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="submitGapsAndGenerate()"
+                class="rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-50"
+              >
+                Generate &amp; Build Live Portfolio →
+              </button>
+            </div>
+          }
+        </section>
+      </div>
+    }
+
+    <!-- ==================== STEP 3: LIVE STUDIO ==================== -->
+    @if (step() === 'studio' && generation(); as g) {
+      <!-- Metrics Strip -->
+      <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+          <p class="font-mono text-[10px] uppercase text-slate-400">Output Guardrail</p>
+          <p class="mt-1 text-sm font-semibold" [ngClass]="g.guardrailApproved ? 'text-emerald-300' : 'text-amber-300'">
+            {{ g.guardrailApproved ? '✓ Approved & Grounded' : '⚠ Review Warnings' }}
+          </p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+          <p class="font-mono text-[10px] uppercase text-slate-400">LLM Tokens (Session User)</p>
+          <p class="mt-1 font-mono text-sm font-semibold text-white">
+            {{ (usage()?.totalPromptTokens ?? 0) + (usage()?.totalCompletionTokens ?? 0) }} tokens
+            <span class="text-xs font-normal text-slate-400">({{ usage()?.totalCalls ?? 0 }} calls)</span>
+          </p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+          <p class="font-mono text-[10px] uppercase text-slate-400">RAG Blueprints Used</p>
+          <p class="mt-1 font-mono text-sm font-semibold text-sky-300">
+            {{ g.ragBlueprintsUsed.length }} chunks
+          </p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+          <p class="font-mono text-[10px] uppercase text-slate-400">Astro Static Output</p>
+          <p class="mt-1 font-mono text-sm font-semibold text-emerald-300">
+            {{ previewBuild()?.jsFileCount ?? 0 }} JS · {{ previewBuild()?.buildMs ?? 0 }} ms
+          </p>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-[360px_1fr]">
+        <!-- Left Studio Controls -->
+        <aside class="space-y-4">
+          <!-- Zero-Token Theme & Accent Switcher -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Theme &amp; Accent</h3>
+              <span class="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                0 LLM TOKENS
+              </span>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              @for (t of themes(); track t.id) {
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="switchTheme(t.id)"
+                  class="rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors"
+                  [ngClass]="
+                    g.selectedThemeId === t.id
+                      ? 'border-sky-400 bg-sky-500/15 text-sky-200'
+                      : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                  "
+                >
+                  <div class="flex items-center justify-between gap-1">
+                    <span>{{ t.name }}</span>
+                    @if (t.requiredTier === 'pro') {
+                      <span class="text-[9px] text-amber-300">PRO</span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+
+            @if (activeTheme(); as at) {
+              <p class="mt-4 text-[11px] text-slate-400">Accent token ({{ at.name }}):</p>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                @for (accent of at.accentOptions; track accent) {
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="switchTheme(at.id, accent)"
+                    class="rounded-md border px-2.5 py-1 font-mono text-[11px] capitalize transition-colors"
+                    [ngClass]="
+                      previewBuild()?.accentToken === accent
+                        ? 'border-sky-400 bg-sky-500/20 text-white'
+                        : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+                    "
+                  >
+                    {{ accent }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Natural-Language Text & Design Quick Edit (RFC 6902 Patch) -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-white">AI Quick Edit (Text + Design)</h3>
+              <span class="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                JSON PATCH
+              </span>
+            </div>
+            <p class="mt-1 text-[11px] leading-4 text-slate-400">
+              Edit any text (headline, bio, projects, experience, skills), reorder sections, or tweak spacing, corners, fonts &amp; width.
+            </p>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              @for (chip of quickEditChips; track chip) {
+                <button
+                  type="button"
+                  (click)="useQuickEditChip(chip)"
+                  class="rounded-md border border-slate-700/80 bg-slate-950 px-2 py-1 text-left text-[10px] text-slate-300 transition-colors hover:border-sky-400/60 hover:text-sky-200"
+                >
+                  {{ chip }}
+                </button>
+              }
+            </div>
+            <textarea
+              [(ngModel)]="patchInstruction"
+              rows="3"
+              placeholder="e.g., Rewrite my bio for leadership roles, add Kubernetes to skills, make layout compact with sharp corners..."
+              class="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+            ></textarea>
+            <button
+              type="button"
+              [disabled]="busy() || !patchInstruction.trim()"
+              (click)="applyPatch()"
+              class="mt-2 w-full rounded-lg bg-sky-500/20 px-3 py-2 text-xs font-semibold text-sky-200 ring-1 ring-sky-400/30 hover:bg-sky-500/30 disabled:opacity-40"
+            >
+              Apply Natural-Language Edit
+            </button>
+            @if (lastPatchSummary) {
+              <p class="mt-2 font-mono text-[10px] text-emerald-300">Last: {{ lastPatchSummary }}</p>
+            }
+            @if (lastRejectedPatches().length > 0) {
+              <div class="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[10px] text-amber-200">
+                @for (r of lastRejectedPatches(); track r) {
+                  <p>• {{ r }}</p>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Actions & Export -->
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-2">
+            <a
+              [href]="downloadUrl()"
+              class="block w-full rounded-lg bg-sky-500 px-3 py-2.5 text-center text-xs font-semibold text-slate-950 hover:bg-sky-400"
+            >
+              ↓ Download Static HTML/CSS (.zip)
+            </a>
+            @if (rawPreviewUrl(); as url) {
+              <a
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block w-full rounded-lg border border-slate-700 px-3 py-2 text-center text-xs font-medium text-slate-200 hover:border-slate-500"
+              >
+                Open Full Preview in New Tab ↗
+              </a>
+            }
+            <button
+              type="button"
+              (click)="showSpecJson.set(!showSpecJson())"
+              class="w-full rounded-lg border border-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:text-white"
+            >
+              {{ showSpecJson() ? 'Hide' : 'Inspect' }} PortfolioSpec JSON
+            </button>
+            <button
+              type="button"
+              (click)="showLedger.set(!showLedger())"
+              class="w-full rounded-lg border border-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:text-white"
+            >
+              {{ showLedger() ? 'Hide' : 'View' }} LLM Token Ledger
+            </button>
+          </div>
+
+          @if (showSpecJson()) {
+            <pre class="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[10px] leading-5 text-sky-200">{{ activeSpecJson() }}</pre>
+          }
+
+          @if (showLedger() && usage(); as u) {
+            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[10px] text-slate-300">
+              @for (e of u.entries; track e.id) {
+                <div class="flex justify-between border-b border-slate-900 py-1.5 last:border-0">
+                  <span class="text-sky-300">{{ e.operation }}</span>
+                  <span>{{ e.promptTokens }}+{{ e.completionTokens }} tok · {{ e.latencyMs }}ms</span>
+                </div>
+              }
+            </div>
+          }
+        </aside>
+
+        <!-- Right Live Static Iframe Preview -->
+        <section class="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2.5">
+            <span class="font-mono text-xs text-slate-400">
+              live preview · v{{ g.versionNo }} · {{ previewBuild()?.totalHtmlBytes ?? 0 }} bytes HTML
+            </span>
+            <div class="flex gap-1 rounded-lg bg-slate-950 p-1 text-xs">
+              @for (mode of ['desktop', 'tablet', 'mobile']; track mode) {
+                <button
+                  type="button"
+                  (click)="viewport.set($any(mode))"
+                  class="rounded px-2.5 py-1 capitalize transition-colors"
+                  [ngClass]="viewport() === mode ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:text-white'"
+                >
+                  {{ mode }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-1 justify-center bg-slate-950 p-3">
+            @if (safePreviewUrl(); as iframeUrl) {
+              <iframe
+                [src]="iframeUrl"
+                [style.width]="previewFrameWidth()"
+                title="Live Generated Portfolio Preview"
+                class="h-[720px] rounded-lg border border-slate-800 bg-white transition-all duration-300"
+              ></iframe>
+            }
+          </div>
+        </section>
+      </div>
+    }
+  </main>
+</div>

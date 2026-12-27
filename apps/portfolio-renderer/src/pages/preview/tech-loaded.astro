@@ -1,0 +1,9 @@
+---
+import TechLoadedTheme from '../../components/tech-loaded/TechLoadedTheme.astro';
+import { loadActivePortfolioSpec } from '../../lib/load-spec';
+
+// Demonstrates zero-token theme switching using the exact same PortfolioSpec JSON.
+const spec = loadActivePortfolioSpec();
+---
+
+<TechLoadedTheme spec={spec} accentOverride="cyan" />

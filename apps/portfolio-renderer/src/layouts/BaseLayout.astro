@@ -1,0 +1,45 @@
+---
+import '../styles/global.css';
+import type { PortfolioSpec, SupportedThemeId } from '../types/portfolio-spec';
+
+interface Props {
+  spec: PortfolioSpec;
+  themeId: SupportedThemeId;
+  accentToken?: string;
+}
+
+const { spec, themeId, accentToken } = Astro.props;
+const resolvedAccent = (accentToken || spec.accentToken || 'default').toLowerCase();
+const d = spec.design;
+---
+
+<!doctype html>
+<html
+  lang="en"
+  data-theme={themeId}
+  data-accent={resolvedAccent}
+  data-density={(d?.density || 'default').toLowerCase()}
+  data-radius={(d?.radius || 'default').toLowerCase()}
+  data-heading-scale={(d?.headingScale || 'default').toLowerCase()}
+  data-font-style={(d?.fontStyle || 'default').toLowerCase()}
+  data-width={(d?.maxWidth || 'default').toLowerCase()}
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{spec.seo.title}</title>
+    <meta name="description" content={spec.seo.description} />
+    <meta property="og:title" content={spec.seo.title} />
+    <meta property="og:description" content={spec.seo.description} />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen antialiased selection:bg-[var(--pf-accent-soft)] selection:text-[var(--pf-accent)]">
+    <slot />
+  </body>
+</html>

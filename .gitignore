@@ -1,0 +1,39 @@
+# .NET build outputs & IDE files
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+publish/
+
+# Runtime generated portfolio previews
+.previews/
+src/PortfolioAi.Api/.previews/
+
+# Node / Angular / Astro
+node_modules/
+dist/
+dist-*/
+.astro/
+.angular/
+tmp/
+out-tsc/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+appsettings.Production.json
+appsettings.Local.json
+
+# OS files
+.DS_Store
+Thumbs.db
