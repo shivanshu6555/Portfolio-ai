@@ -12,12 +12,6 @@ import {
   UsageSummary
 } from './models/api.models';
 import { GapAnswersPayload, PortfolioApiService } from './services/portfolio-api.service';
-import {
-  SAMPLE_FULL_RESUME,
-  SAMPLE_INJECTION_RESUME,
-  SAMPLE_NON_RESUME,
-  SAMPLE_SPARSE_RESUME
-} from './data/sample-resumes';
 
 type WizardStep = 'upload' | 'gaps' | 'studio';
 type ViewportMode = 'desktop' | 'tablet' | 'mobile';
@@ -47,7 +41,7 @@ export class AppComponent implements OnInit {
   readonly infoMessage = signal<string | null>(null);
 
   // Step 1 inputs
-  resumeText = SAMPLE_FULL_RESUME;
+  resumeText = '';
   selectedFile: File | null = null;
   selectedThemeId = 'tech-loaded';
   useContactForm = true;
@@ -122,7 +116,7 @@ export class AppComponent implements OnInit {
       this.apiError.set(null);
       await this.refreshUsage();
     } catch {
-      this.apiError.set('Cannot reach PortfolioAi.Api at http://localhost:5080. Start the backend API and click Retry.');
+      this.apiError.set(`Cannot reach PortfolioAi.Api at ${this.api.baseUrl}. Please retry in a moment.`);
     }
   }
 
@@ -134,18 +128,6 @@ export class AppComponent implements OnInit {
         ? 'Switched to Pro Demo account (unlocks Pro themes & unlimited builds).'
         : 'Switched to Free account (3 monthly builds, free themes only).'
     );
-  }
-
-  loadSample(kind: 'full' | 'sparse' | 'injection' | 'non_resume'): void {
-    this.selectedFile = null;
-    this.errorMessage.set(null);
-    this.infoMessage.set(null);
-    this.documentWarning.set(null);
-    this.resumeText =
-      kind === 'full' ? SAMPLE_FULL_RESUME :
-      kind === 'sparse' ? SAMPLE_SPARSE_RESUME :
-      kind === 'non_resume' ? SAMPLE_NON_RESUME :
-      SAMPLE_INJECTION_RESUME;
   }
 
   clearSelectedFile(): void {

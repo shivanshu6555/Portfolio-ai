@@ -113,38 +113,6 @@
             </div>
           </div>
 
-          <!-- Sample scenario buttons -->
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              (click)="loadSample('full')"
-              class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400/60"
-            >
-              Load Full .NET + AI Resume
-            </button>
-            <button
-              type="button"
-              (click)="loadSample('sparse')"
-              class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 hover:border-amber-400"
-            >
-              Test Sparse Resume (Gap Check)
-            </button>
-            <button
-              type="button"
-              (click)="loadSample('non_resume')"
-              class="rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-medium text-orange-200 hover:border-orange-400"
-            >
-              Test Non-Resume (Invoice)
-            </button>
-            <button
-              type="button"
-              (click)="loadSample('injection')"
-              class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:border-rose-400"
-            >
-              Test Prompt-Injection Attack
-            </button>
-          </div>
-
           @if (documentWarning(); as warn) {
             <div class="mt-4 rounded-xl border border-amber-400/50 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div class="flex flex-wrap items-center justify-between gap-2">

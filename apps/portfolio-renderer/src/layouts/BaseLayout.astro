@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import type { PortfolioSpec, SupportedThemeId } from '../types/portfolio-spec';
+import { getInitials, type PortfolioSpec, type SupportedThemeId } from '../types/portfolio-spec';
 
 interface Props {
   spec: PortfolioSpec;
@@ -11,6 +11,27 @@ interface Props {
 const { spec, themeId, accentToken } = Astro.props;
 const resolvedAccent = (accentToken || spec.accentToken || 'default').toLowerCase();
 const d = spec.design;
+const initials = (getInitials(spec.hero.displayName) || 'P').replace(/[^A-Z0-9]/g, '');
+const iconBgMap: Record<SupportedThemeId, string> = {
+  minimal: '#0f172a',
+  'tech-loaded': '#0b1120',
+  colorful: '#ec4899',
+  editorial: '#1f2937',
+  'midnight-glass': '#312e81',
+  'obsidian-neon': '#030305'
+};
+const iconTextMap: Record<SupportedThemeId, string> = {
+  minimal: '#ffffff',
+  'tech-loaded': '#38bdf8',
+  colorful: '#ffffff',
+  editorial: '#f7f4ef',
+  'midnight-glass': '#ffffff',
+  'obsidian-neon': '#00f5d4'
+};
+const iconBg = iconBgMap[themeId] ?? '#0f172a';
+const iconText = iconTextMap[themeId] ?? '#38bdf8';
+const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${iconBg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="700" fill="${iconText}">${initials}</text></svg>`;
+const faviconDataUri = `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`;
 ---
 
 <!doctype html>
@@ -28,6 +49,7 @@ const d = spec.design;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{spec.seo.title}</title>
+    <link rel="icon" type="image/svg+xml" href={faviconDataUri} />
     <meta name="description" content={spec.seo.description} />
     <meta property="og:title" content={spec.seo.title} />
     <meta property="og:description" content={spec.seo.description} />
